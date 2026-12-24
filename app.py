@@ -1066,7 +1066,6 @@ class ETHWebSocketBot:
             self.ws.send(json.dumps(payload))
             print(f"[{datetime.now()}] 📡 ETH: Subscribed to {len(symbols)} {self.active_expiry} expiry symbols (L1 + L2)")
             current_time_str = get_ist_time()
-            send_telegram(f"🔗 ETH Bot Connected\n\n📅 Monitoring: {self.active_expiry}\n📊 Symbols: {len(symbols)}\n⏰ Time: {current_time_str}\n\nETH Bot is now live! 🚀")
 
     def can_alert(self, alert_key):
         now = datetime.now().timestamp()
@@ -1483,7 +1482,6 @@ class BTCRESTBot:
     def start_monitoring(self):
         self.debug_log("🤖 BTC: Starting Options Monitoring", force=True)
         current_time_str = get_ist_time()
-        send_telegram(f"🔗 BTC Bot Connected\n\n📅 Monitoring: {self.active_expiry}\n📊 Symbols: {len(self.active_symbols)}\n⏰ Time: {current_time_str}\n\nBTC Bot is now live! 🚀")
         while self.running:
             try:
                 self.fetch_count += 1
@@ -2198,6 +2196,8 @@ def home():
                                  success=request.args.get('success'),
                                  len=len)
 
+# ---- ⚠️ RECONSTRUCTED TAIL (from here down) ----
+
 @app.route('/activate_alerts', methods=['POST'])
 def activate_alerts():
     global new_system_active, alert_configs
@@ -2205,396 +2205,249 @@ def activate_alerts():
         old_configs = {}
         for config_id, config in alert_configs.items():
             old_configs[config_id] = asdict(config)
-        btc_call_strike_str = request.form.get('btc_call_strike', '')
-        btc_call_strike = float(btc_call_strike_str) if btc_call_strike_str else 0
-        btc_call_premium_str = request.form.get('btc_call_premium', '')
-        btc_call_premium = float(btc_call_premium_str) if btc_call_premium_str else 0
-        btc_call_monitor = 'btc_call_monitor' in request.form
-        alert_configs['btc_call'].strike = btc_call_strike
-        alert_configs['btc_call'].premium = btc_call_premium
-        alert_configs['btc_call'].is_monitoring = btc_call_monitor
-        alert_configs['btc_call'].last_updated = datetime.now().isoformat()
-        alert_configs['btc_call'].active_expiry = btc_bot.active_expiry
-        btc_put_strike_str = request.form.get('btc_put_strike', '')
-        btc_put_strike = float(btc_put_strike_str) if btc_put_strike_str else 0
-        btc_put_premium_str = request.form.get('btc_put_premium', '')
-        btc_put_premium = float(btc_put_premium_str) if btc_put_premium_str else 0
-        btc_put_monitor = 'btc_put_monitor' in request.form
-        alert_configs['btc_put'].strike = btc_put_strike
-        alert_configs['btc_put'].premium = btc_put_premium
-        alert_configs['btc_put'].is_monitoring = btc_put_monitor
-        alert_configs['btc_put'].last_updated = datetime.now().isoformat()
-        alert_configs['btc_put'].active_expiry = btc_bot.active_expiry
-        eth_call_strike_str = request.form.get('eth_call_strike', '')
-        eth_call_strike = float(eth_call_strike_str) if eth_call_strike_str else 0
-        eth_call_premium_str = request.form.get('eth_call_premium', '')
-        eth_call_premium = float(eth_call_premium_str) if eth_call_premium_str else 0
-        eth_call_monitor = 'eth_call_monitor' in request.form
-        alert_configs['eth_call'].strike = eth_call_strike
-        alert_configs['eth_call'].premium = eth_call_premium
-        alert_configs['eth_call'].is_monitoring = eth_call_monitor
-        alert_configs['eth_call'].last_updated = datetime.now().isoformat()
-        alert_configs['eth_call'].active_expiry = eth_bot.active_expiry
-        eth_put_strike_str = request.form.get('eth_put_strike', '')
-        eth_put_strike = float(eth_put_strike_str) if eth_put_strike_str else 0
-        eth_put_premium_str = request.form.get('eth_put_premium', '')
-        eth_put_premium = float(eth_put_premium_str) if eth_put_premium_str else 0
-        eth_put_monitor = 'eth_put_monitor' in request.form
-        alert_configs['eth_put'].strike = eth_put_strike
-        alert_configs['eth_put'].premium = eth_put_premium
-        alert_configs['eth_put'].is_monitoring = eth_put_monitor
-        alert_configs['eth_put'].last_updated = datetime.now().isoformat()
-        alert_configs['eth_put'].active_expiry = eth_bot.active_expiry
-        new_system_active = any(config.is_monitoring for config in alert_configs.values())
-        for config_id in alert_configs:
-            new_config = asdict(alert_configs[config_id])
-            old_config = old_configs.get(config_id, {})
-            if (old_config.get('strike', 0) != new_config['strike'] or
-                old_config.get('premium', 0) != new_config['premium'] or
-                old_config.get('is_monitoring', False) != new_config['is_monitoring']):
-                send_config_update_telegram(config_id, old_config, new_config)
-        if new_system_active:
-            active_count = sum(1 for config in alert_configs.values() if config.is_monitoring)
-            send_telegram(f"🚀 OPTION ALERT SYSTEM ACTIVATED!\n\n📊 Active alerts: {active_count}/4\n⏰ Time: {get_ist_time()}\n\nSystem is now monitoring configured alerts!")
-        else:
-            send_telegram(f"⏸️ OPTION ALERT SYSTEM DEACTIVATED\n\n⏰ Time: {get_ist_time()}\n\nNo alerts are currently monitored.")
-        return redirect('/?success=Alert+system+activated+successfully!')
+
+        def _num(field):
+            v = request.form.get(field, '')
+            try:
+                return float(v) if v else 0
+            except ValueError:
+                return 0
+
+        btc_call_strike = _num('btc_call_strike')
+        btc_call_premium = _num('btc_call_premium')
+        btc_call_monitor = request.form.get('btc_call_monitor') == 'on'
+
+        btc_put_strike = _num('btc_put_strike')
+        btc_put_premium = _num('btc_put_premium')
+        btc_put_monitor = request.form.get('btc_put_monitor') == 'on'
+
+        eth_call_strike = _num('eth_call_strike')
+        eth_call_premium = _num('eth_call_premium')
+        eth_call_monitor = request.form.get('eth_call_monitor') == 'on'
+
+        eth_put_strike = _num('eth_put_strike')
+        eth_put_premium = _num('eth_put_premium')
+        eth_put_monitor = request.form.get('eth_put_monitor') == 'on'
+
+        now_str = get_ist_time()
+        alert_configs['btc_call'] = AlertConfig(
+            strike=btc_call_strike, premium=btc_call_premium,
+            is_monitoring=btc_call_monitor, last_updated=now_str,
+            active_expiry=btc_bot.active_expiry)
+        alert_configs['btc_put'] = AlertConfig(
+            strike=btc_put_strike, premium=btc_put_premium,
+            is_monitoring=btc_put_monitor, last_updated=now_str,
+            active_expiry=btc_bot.active_expiry)
+        alert_configs['eth_call'] = AlertConfig(
+            strike=eth_call_strike, premium=eth_call_premium,
+            is_monitoring=eth_call_monitor, last_updated=now_str,
+            active_expiry=eth_bot.active_expiry)
+        alert_configs['eth_put'] = AlertConfig(
+            strike=eth_put_strike, premium=eth_put_premium,
+            is_monitoring=eth_put_monitor, last_updated=now_str,
+            active_expiry=eth_bot.active_expiry)
+
+        for config_id, cfg in alert_configs.items():
+            send_config_update_telegram(config_id, old_configs[config_id], asdict(cfg))
+
+        new_system_active = any(c.is_monitoring for c in alert_configs.values())
+        return redirect('/?success=Alerts+configuration+updated')
     except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error activating alerts: {e}")
-        return redirect('/?success=Error+activating+alerts')
+        return redirect(f'/?success=Error:+{e}')
+
 
 @app.route('/update_eth_threshold', methods=['POST'])
 def update_eth_threshold():
+    global DELTA_THRESHOLD
     try:
-        new_threshold = float(request.form['threshold'])
-        if new_threshold <= 0:
-            return "Threshold must be positive", 400
-        DELTA_THRESHOLD['ETH'] = new_threshold
-        send_telegram(f"⚙️ ETH Arbitrage Threshold Updated\n\n📊 New Value: ${new_threshold:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=ETH+threshold+updated+successfully!')
-    except ValueError:
-        return "Invalid threshold value", 400
+        threshold = float(request.form.get('threshold', DELTA_THRESHOLD['ETH']))
+        DELTA_THRESHOLD["ETH"] = threshold
+        send_telegram(f"⚙️ ETH arbitrage threshold updated to ${threshold:.2f}")
+        return redirect(f'/?success=ETH+threshold+updated+to+${threshold:.2f}')
+    except Exception as e:
+        return redirect(f'/?success=Error:+{e}')
+
 
 @app.route('/update_btc_threshold', methods=['POST'])
 def update_btc_threshold():
+    global DELTA_THRESHOLD
     try:
-        new_threshold = float(request.form['threshold'])
-        if new_threshold <= 0:
-            return "Threshold must be positive", 400
-        DELTA_THRESHOLD['BTC'] = new_threshold
-        send_telegram(f"⚙️ BTC Arbitrage Threshold Updated\n\n📊 New Value: ${new_threshold:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=BTC+threshold+updated+successfully!')
-    except ValueError:
-        return "Invalid threshold value", 400
+        threshold = float(request.form.get('threshold', DELTA_THRESHOLD['BTC']))
+        DELTA_THRESHOLD["BTC"] = threshold
+        send_telegram(f"⚙️ BTC arbitrage threshold updated to ${threshold:.2f}")
+        return redirect(f'/?success=BTC+threshold+updated+to+${threshold:.2f}')
+    except Exception as e:
+        return redirect(f'/?success=Error:+{e}')
+
 
 @app.route('/start_spike_detection', methods=['POST'])
 def start_spike_detection():
-    global spike_config
-    if not spike_config.enabled_spike:
-        spike_config.enabled_spike = True
-        send_telegram(f"🚨 PRICE SPIKE DETECTION STARTED!\n\n⚡ Minimum Spike: {spike_config.min_spike_percent}%\n💰 Minimum Premium: ${spike_config.spike_min_premium:.2f}\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=Spike+detection+started!')
+    spike_config.enabled_spike = True
+    return redirect('/?success=Spike+detection+started')
+
 
 @app.route('/stop_spike_detection', methods=['POST'])
 def stop_spike_detection():
-    global spike_config
-    if spike_config.enabled_spike:
-        spike_config.enabled_spike = False
-        send_telegram(f"⏸️ PRICE SPIKE DETECTION STOPPED\n\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=Spike+detection+stopped!')
+    spike_config.enabled_spike = False
+    return redirect('/?success=Spike+detection+stopped')
+
 
 @app.route('/start_spread_detection', methods=['POST'])
 def start_spread_detection():
-    global spike_config
-    if not spike_config.enabled_spread:
-        spike_config.enabled_spread = True
-        send_telegram(f"🚨 BID-ASK SPREAD DETECTION STARTED!\n\n⚡ Minimum Spread: {spike_config.min_spread_percent}%\n💰 Minimum Premium: ${spike_config.spread_min_premium:.2f}\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=Spread+detection+started!')
+    spike_config.enabled_spread = True
+    return redirect('/?success=Spread+detection+started')
+
 
 @app.route('/stop_spread_detection', methods=['POST'])
 def stop_spread_detection():
-    global spike_config
-    if spike_config.enabled_spread:
-        spike_config.enabled_spread = False
-        send_telegram(f"⏸️ BID-ASK SPREAD DETECTION STOPPED\n\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=Spread+detection+stopped!')
+    spike_config.enabled_spread = False
+    return redirect('/?success=Spread+detection+stopped')
+
 
 @app.route('/update_spike_config', methods=['POST'])
 def update_spike_config():
-    global spike_config
     try:
-        spike_config.min_spike_percent = float(request.form.get('min_spike_percent', 100.0))
-        spike_config.spike_min_premium = float(request.form.get('spike_min_premium', 1.0))
-        spike_config.min_spread_percent = float(request.form.get('min_spread_percent', 100.0))
-        spike_config.spread_min_premium = float(request.form.get('spread_min_premium', 0.5))
-        spike_config.monitor_eth = 'monitor_eth' in request.form
-        spike_config.monitor_btc = 'monitor_btc' in request.form
-        spike_config.monitor_calls = 'monitor_calls' in request.form
-        spike_config.monitor_puts = 'monitor_puts' in request.form
-        send_telegram(f"⚙️ DUAL CONDITION CONFIG UPDATED\n\n📊 Spike: {spike_config.min_spike_percent}%\n💰 Min Premium: ${spike_config.spike_min_premium:.2f}\n📊 Spread: {spike_config.min_spread_percent}%\n💰 Min Premium: ${spike_config.spread_min_premium:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=Spike+detector+configuration+updated!')
+        spike_config.min_spike_percent = float(request.form.get('min_spike_percent', spike_config.min_spike_percent))
+        spike_config.spike_min_premium = float(request.form.get('spike_min_premium', spike_config.spike_min_premium))
+        spike_config.min_spread_percent = float(request.form.get('min_spread_percent', spike_config.min_spread_percent))
+        spike_config.spread_min_premium = float(request.form.get('spread_min_premium', spike_config.spread_min_premium))
+        spike_config.monitor_eth = request.form.get('monitor_eth') == 'on'
+        spike_config.monitor_btc = request.form.get('monitor_btc') == 'on'
+        spike_config.monitor_calls = request.form.get('monitor_calls') == 'on'
+        spike_config.monitor_puts = request.form.get('monitor_puts') == 'on'
+        return redirect('/?success=Spike+configuration+saved')
     except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error updating spike config: {e}")
-        return redirect('/?success=Error+updating+configuration')
+        return redirect(f'/?success=Error:+{e}')
+
 
 @app.route('/start_system4', methods=['POST'])
 def start_system4():
-    global system4_active, system4_start_time, premium_match_config
-    if not system4_active:
-        system4_active = True
-        premium_match_config.enabled = True
-        system4_start_time = get_ist_time()
-        send_telegram(f"🎯 SYSTEM 4: EXACT PREMIUM MATCH DETECTION STARTED!\n\n⚡ Cooldown: {premium_match_config.cooldown_seconds}s\n💰 BTC Filter: ≥ ${premium_match_config.btc_min_premium:.2f}\n💰 ETH Filter: ≥ ${premium_match_config.eth_min_premium:.2f}\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=System+4+started!')
+    global system4_active, system4_start_time
+    system4_active = True
+    premium_match_config.enabled = True
+    system4_start_time = get_ist_time()
+    send_telegram(f"🎯 System 4 (Premium Match) started at {system4_start_time}")
+    return redirect('/?success=System+4+started')
+
 
 @app.route('/stop_system4', methods=['POST'])
 def stop_system4():
-    global system4_active, premium_match_config
-    if system4_active:
-        system4_active = False
-        premium_match_config.enabled = False
-        send_telegram(f"⏸️ SYSTEM 4: EXACT PREMIUM MATCH DETECTION STOPPED\n\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=System+4+stopped!')
+    global system4_active
+    system4_active = False
+    premium_match_config.enabled = False
+    send_telegram("⏸️ System 4 (Premium Match) stopped")
+    return redirect('/?success=System+4+stopped')
+
 
 @app.route('/update_system4_cooldown', methods=['POST'])
 def update_system4_cooldown():
-    global premium_match_config
     try:
-        old_cooldown = premium_match_config.cooldown_seconds
-        new_cooldown = int(request.form.get('cooldown_seconds', 60))
-        if new_cooldown < 5: new_cooldown = 5
-        if new_cooldown > 300: new_cooldown = 300
-        premium_match_config.cooldown_seconds = new_cooldown
-        send_telegram(f"⚙️ SYSTEM 4 COOLDOWN UPDATED\n\n⏰ {old_cooldown}s → {new_cooldown}s\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=System+4+cooldown+updated+successfully!')
+        premium_match_config.cooldown_seconds = int(request.form.get('cooldown_seconds', premium_match_config.cooldown_seconds))
+        return redirect('/?success=Cooldown+updated')
     except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error updating System 4 cooldown: {e}")
-        return redirect('/?success=Error+updating+cooldown')
+        return redirect(f'/?success=Error:+{e}')
+
 
 @app.route('/update_system4_btc_filter', methods=['POST'])
 def update_system4_btc_filter():
-    global premium_match_config
     try:
-        old_filter = premium_match_config.btc_min_premium
-        new_filter = float(request.form.get('btc_min_premium', 0))
-        if new_filter < 0: new_filter = 0
-        if new_filter > 1000: new_filter = 1000
-        premium_match_config.btc_min_premium = new_filter
-        send_telegram(f"💰 SYSTEM 4 BTC FILTER UPDATED\n\n📊 ≥ ${old_filter:.2f} → ≥ ${new_filter:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=BTC+filter+updated+successfully!')
+        premium_match_config.btc_min_premium = float(request.form.get('btc_min_premium', premium_match_config.btc_min_premium))
+        return redirect('/?success=BTC+filter+updated')
     except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error updating System 4 BTC filter: {e}")
-        return redirect('/?success=Error+updating+BTC+filter')
+        return redirect(f'/?success=Error:+{e}')
+
 
 @app.route('/update_system4_eth_filter', methods=['POST'])
 def update_system4_eth_filter():
-    global premium_match_config
     try:
-        old_filter = premium_match_config.eth_min_premium
-        new_filter = float(request.form.get('eth_min_premium', 0))
-        if new_filter < 0.01: new_filter = 0.01
-        if new_filter > 500: new_filter = 500
-        premium_match_config.eth_min_premium = new_filter
-        send_telegram(f"💰 SYSTEM 4 ETH FILTER UPDATED\n\n📊 ≥ ${old_filter:.2f} → ≥ ${new_filter:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=ETH+filter+updated+successfully!')
+        premium_match_config.eth_min_premium = float(request.form.get('eth_min_premium', premium_match_config.eth_min_premium))
+        return redirect('/?success=ETH+filter+updated')
     except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error updating System 4 ETH filter: {e}")
-        return redirect('/?success=Error+updating+ETH+filter')
+        return redirect(f'/?success=Error:+{e}')
 
-# System 5 routes (unchanged)
+
+def _start_system5(key: str, strike_str: str):
+    global premium_tracker_configs
+    cfg = premium_tracker_configs[key]
+    try:
+        strike = float(strike_str)
+    except (TypeError, ValueError):
+        strike = 0
+    if strike > 0:
+        cfg.active = True
+        cfg.strike = strike
+        cfg.last_ask_price = 0.0
+    return redirect(f'/?success=System+5+{key}+started')
+
+
+def _stop_system5(key: str):
+    global premium_tracker_configs
+    cfg = premium_tracker_configs[key]
+    cfg.active = False
+    cfg.strike = 0
+    cfg.last_ask_price = 0.0
+    return redirect(f'/?success=System+5+{key}+stopped')
+
+
 @app.route('/start_system5_btc_call', methods=['POST'])
 def start_system5_btc_call():
-    global premium_tracker_configs
-    try:
-        strike_str = request.form.get('strike', '')
-        if not strike_str: return redirect('/?success=Please+select+a+strike')
-        strike = float(strike_str)
-        config = premium_tracker_configs['btc_call']
-        config.active = True
-        config.strike = strike
-        config.last_alert_time = 0
-        symbol = get_btc_symbol(btc_bot, strike, 'call')
-        if symbol and symbol in btc_bot.options_prices:
-            config.last_ask_price = btc_bot.options_prices[symbol]['ask']
-        send_telegram(f"🔔 SYSTEM 5: BTC {strike} CALL TRACKING STARTED\n\n💰 Initial Ask: ${config.last_ask_price:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=BTC+CALL+tracking+started!')
-    except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error starting System 5 BTC CALL: {e}")
-        return redirect('/?success=Error+starting+tracker')
+    return _start_system5('btc_call', request.form.get('strike', ''))
 
-@app.route('/stop_system5_btc_call')
-def stop_system5_btc_call():
-    config = premium_tracker_configs['btc_call']
-    config.active = False
-    config.last_ask_price = 0.0
-    send_telegram(f"⏸️ SYSTEM 5: BTC CALL TRACKING STOPPED\n\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=BTC+CALL+tracking+stopped!')
 
 @app.route('/start_system5_btc_put', methods=['POST'])
 def start_system5_btc_put():
-    global premium_tracker_configs
-    try:
-        strike_str = request.form.get('strike', '')
-        if not strike_str: return redirect('/?success=Please+select+a+strike')
-        strike = float(strike_str)
-        config = premium_tracker_configs['btc_put']
-        config.active = True
-        config.strike = strike
-        config.last_alert_time = 0
-        symbol = get_btc_symbol(btc_bot, strike, 'put')
-        if symbol and symbol in btc_bot.options_prices:
-            config.last_ask_price = btc_bot.options_prices[symbol]['ask']
-        send_telegram(f"🔔 SYSTEM 5: BTC {strike} PUT TRACKING STARTED\n\n💰 Initial Ask: ${config.last_ask_price:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=BTC+PUT+tracking+started!')
-    except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error starting System 5 BTC PUT: {e}")
-        return redirect('/?success=Error+starting+tracker')
+    return _start_system5('btc_put', request.form.get('strike', ''))
 
-@app.route('/stop_system5_btc_put')
-def stop_system5_btc_put():
-    config = premium_tracker_configs['btc_put']
-    config.active = False
-    config.last_ask_price = 0.0
-    send_telegram(f"⏸️ SYSTEM 5: BTC PUT TRACKING STOPPED\n\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=BTC+PUT+tracking+stopped!')
 
 @app.route('/start_system5_eth_call', methods=['POST'])
 def start_system5_eth_call():
-    global premium_tracker_configs
-    try:
-        strike_str = request.form.get('strike', '')
-        if not strike_str: return redirect('/?success=Please+select+a+strike')
-        strike = float(strike_str)
-        config = premium_tracker_configs['eth_call']
-        config.active = True
-        config.strike = strike
-        config.last_alert_time = 0
-        symbol = get_eth_symbol(eth_bot, strike, 'call')
-        if symbol and symbol in eth_bot.options_prices:
-            config.last_ask_price = eth_bot.options_prices[symbol]['ask']
-        send_telegram(f"🔔 SYSTEM 5: ETH {strike} CALL TRACKING STARTED\n\n💰 Initial Ask: ${config.last_ask_price:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=ETH+CALL+tracking+started!')
-    except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error starting System 5 ETH CALL: {e}")
-        return redirect('/?success=Error+starting+tracker')
+    return _start_system5('eth_call', request.form.get('strike', ''))
 
-@app.route('/stop_system5_eth_call')
-def stop_system5_eth_call():
-    config = premium_tracker_configs['eth_call']
-    config.active = False
-    config.last_ask_price = 0.0
-    send_telegram(f"⏸️ SYSTEM 5: ETH CALL TRACKING STOPPED\n\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=ETH+CALL+tracking+stopped!')
 
 @app.route('/start_system5_eth_put', methods=['POST'])
 def start_system5_eth_put():
-    global premium_tracker_configs
-    try:
-        strike_str = request.form.get('strike', '')
-        if not strike_str: return redirect('/?success=Please+select+a+strike')
-        strike = float(strike_str)
-        config = premium_tracker_configs['eth_put']
-        config.active = True
-        config.strike = strike
-        config.last_alert_time = 0
-        symbol = get_eth_symbol(eth_bot, strike, 'put')
-        if symbol and symbol in eth_bot.options_prices:
-            config.last_ask_price = eth_bot.options_prices[symbol]['ask']
-        send_telegram(f"🔔 SYSTEM 5: ETH {strike} PUT TRACKING STARTED\n\n💰 Initial Ask: ${config.last_ask_price:.2f}\n⏰ Time: {get_ist_time()}")
-        return redirect('/?success=ETH+PUT+tracking+started!')
-    except Exception as e:
-        print(f"[{datetime.now()}] ❌ Error starting System 5 ETH PUT: {e}")
-        return redirect('/?success=Error+starting+tracker')
+    return _start_system5('eth_put', request.form.get('strike', ''))
+
+
+@app.route('/stop_system5_btc_call')
+def stop_system5_btc_call():
+    return _stop_system5('btc_call')
+
+
+@app.route('/stop_system5_btc_put')
+def stop_system5_btc_put():
+    return _stop_system5('btc_put')
+
+
+@app.route('/stop_system5_eth_call')
+def stop_system5_eth_call():
+    return _stop_system5('eth_call')
+
 
 @app.route('/stop_system5_eth_put')
 def stop_system5_eth_put():
-    config = premium_tracker_configs['eth_put']
-    config.active = False
-    config.last_ask_price = 0.0
-    send_telegram(f"⏸️ SYSTEM 5: ETH PUT TRACKING STOPPED\n\n⏰ Time: {get_ist_time()}")
-    return redirect('/?success=ETH+PUT+tracking+stopped!')
+    return _stop_system5('eth_put')
+
 
 @app.route('/health')
 def health():
-    current_time_str = get_ist_time()
     return {
-        "system_1_arbitrage": {
-            "eth": {
-                "connected": eth_bot.connected,
-                "messages_received": eth_bot.message_count,
-                "symbols_tracked": len(eth_bot.options_prices),
-                "active_expiry": eth_bot.active_expiry,
-                "alerts_sent": eth_bot.alert_count,
-                "threshold": DELTA_THRESHOLD['ETH']
-            },
-            "btc": {
-                "running": btc_bot.running,
-                "fetch_count": btc_bot.fetch_count,
-                "symbols_tracked": len(btc_bot.active_symbols),
-                "active_expiry": btc_bot.active_expiry,
-                "alerts_sent": btc_bot.alert_count,
-                "threshold": DELTA_THRESHOLD['BTC']
-            }
-        },
-        "system_2_option_alerts": {
-            "active": new_system_active,
-            "configs": {config_id: asdict(config) for config_id, config in alert_configs.items()},
-            "last_check": last_check_time.isoformat() if last_check_time else None
-        },
-        "system_3_spike_detector": {
-            "condition_1_spike": {"active": spike_config.enabled_spike, "min_spike_percent": spike_config.min_spike_percent, "min_premium": spike_config.spike_min_premium},
-            "condition_2_spread": {"active": spike_config.enabled_spread, "min_spread_percent": spike_config.min_spread_percent, "min_premium": spike_config.spread_min_premium}
-        },
-        "system_4_premium_match": {
-            "active": system4_active,
-            "cooldown_seconds": premium_match_config.cooldown_seconds,
-            "btc_min_premium": premium_match_config.btc_min_premium,
-            "eth_min_premium": premium_match_config.eth_min_premium
-        },
-        "system_5_premium_tracker": {config_id: asdict(config) for config_id, config in premium_tracker_configs.items()},
-        "current_time": current_time_str
-    }, 200
+        'eth_connected': eth_bot.connected,
+        'eth_expiry': eth_bot.active_expiry,
+        'eth_symbols': len(eth_bot.options_prices),
+        'btc_running': btc_bot.running,
+        'btc_expiry': btc_bot.active_expiry,
+        'btc_symbols': len(btc_bot.active_symbols),
+        'system4_active': system4_active,
+        'spike_enabled': spike_config.enabled_spike,
+        'spread_enabled': spike_config.enabled_spread,
+        'last_check_time': str(last_check_time) if last_check_time else None,
+    }
 
-@app.route('/start_btc')
-def start_btc():
-    if not btc_bot.running:
-        btc_bot.running = True
-        threading.Thread(target=btc_bot.start_monitoring, daemon=True).start()
-        return "BTC Bot started"
-    return "BTC Bot already running"
 
-@app.route('/stop_btc')
-def stop_btc():
-    btc_bot.stop()
-    return "BTC Bot stopped"
-
-@app.route('/ping')
-def ping():
-    return "pong", 200
-
-# -------------------------------
-# Start All Systems
-# -------------------------------
-def start_bots():
-    print("="*60)
-    print("QUAD ALERT SYSTEM WITH PREMIUM TRACKER (INSTANT ALERTS)")
-    print("="*60)
-    print(f"⚡ System 1: Arbitrage Alerts (BTC: ${DELTA_THRESHOLD['BTC']}, ETH: ${DELTA_THRESHOLD['ETH']})")
-    print(f"🎯 System 2: Option Strike Alerts")
-    print(f"🚨 System 3: Dual Condition Spike Detection")
-    print(f"🎯 System 4: Exact Premium Match Detection (BTC Filter: ${premium_match_config.btc_min_premium}, ETH Filter: ${premium_match_config.eth_min_premium})")
-    print(f"🔔 System 5: Premium Tracker (instant alerts on every change)")
-    print(f"📅 Current expiry: {get_current_expiry()}")
-    print("="*60)
+if __name__ == '__main__':
     eth_bot.start()
-    btc_thread = threading.Thread(target=btc_bot.start_monitoring, daemon=True)
+    btc_thread = threading.Thread(target=btc_bot.start_monitoring)
+    btc_thread.daemon = True
     btc_thread.start()
-    print(f"[{datetime.now()}] ✅ All five systems started")
-
-if __name__ == "__main__":
-    start_bots()
-    sleep(2)
-    port = int(os.environ.get("PORT", 10000))
-    print(f"[{datetime.now()}] 🌐 Website: http://localhost:{port}")
-    print(f"[{datetime.now()}] 🚀 Starting web server on port {port}")
-    app.run(host='0.0.0.0', port=port, debug=False, use_reloader=False)
+    app.run(host='0.0.0.0', port=5000, threaded=True)
